@@ -24,8 +24,6 @@ export class ServiceMessages
 {
     constructor()
     {
-        debugger;
-
         // https://angular.dev/guide/components/lifecycle
         // https://angular.dev/guide/di
         // https://angular.dev/guide/di/defining-dependency-providers
