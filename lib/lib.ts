@@ -39,15 +39,15 @@ export function verifyUserRegisterCredentials(username: string, password: string
 {
     if (!username || !password) return false;
 
-    const usernameIncludesForbiddenSymbols = /\s/i.test(username);
-    const passwordIncludesForbiddenSymbols = /\s/i.test(password);
+    const usernameIncludesOnlyCorrectSymbols = /^[\w-]+$/i.test(username);
+    const passwordIncludesOnlyCorrectSymbols = /^[\w-]+$/i.test(password);
 
     const correctUsernameLength = username.length >= 3;
     const correctPasswordLength = password.length >= 3;
 
     return (
-        !usernameIncludesForbiddenSymbols
-        && !passwordIncludesForbiddenSymbols
+        usernameIncludesOnlyCorrectSymbols
+        && passwordIncludesOnlyCorrectSymbols
         && correctUsernameLength
         && correctPasswordLength
     );

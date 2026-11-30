@@ -4,7 +4,8 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "start": "tsx watch app.ts"
+    "start": "tsx watch app.ts",
+    "check": "tsc"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

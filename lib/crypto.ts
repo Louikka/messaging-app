@@ -3,13 +3,15 @@ import * as crypto from 'node:crypto';
 
 export function uuid(length = 8): string
 {
+    // may use crypto.randomBytes()
+
     const src = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     let s = '';
 
     for (let i = 0; i < length; i++)
     {
-        s += src[Math.floor(Math.random() * src.length)];
+        s += src[crypto.randomInt(src.length)];
     }
 
     return s;
@@ -74,7 +76,7 @@ export function validateSaltedHash(v: string, hashOrSh: string | SaltedHash, sal
     }
     else
     {
-        throw new TypeError('This should never throw. Otherwise use Typescript.');
+        throw new TypeError('validateSaltedHash has incorrect arguments.');
     }
 
     const hashed = crypto.scryptSync(v, _salt, 64).toString('hex');

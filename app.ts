@@ -15,6 +15,7 @@ import {
 
 
 process.loadEnvFile('./.dev.env');
+// process.loadEnvFile('./.env');
 
 const SERVER_PORT = getEnvKey('SERVER_PORT');
 const WSS_PORT = +getEnvKey('WSS_PORT');
@@ -23,6 +24,10 @@ const JWT_PRIVATE_KEY = getEnvKey('JWT_PRIVATE_KEY');
 // directory where angular dumps built bundle (`ng build`)
 const STATIC_DIR = path.resolve('./frontend/dist/frontend/browser');
 
+const JWTSignOptions: jwt.SignOptions = {
+    // expires in 24 hours
+    expiresIn: '24h',
+};
 const JWTMiddleware = expressjwt({ secret: JWT_PRIVATE_KEY, algorithms: [ 'HS256' ] });
 
 
@@ -101,7 +106,7 @@ app.post('/api/register', async (req, res) =>
     await db.addNewUser(username, password);
 
     res.json({
-        token: jwt.sign({ username }, JWT_PRIVATE_KEY),
+        token: jwt.sign({ username }, JWT_PRIVATE_KEY, JWTSignOptions),
     });
 });
 
@@ -122,7 +127,7 @@ app.post('/api/login', async (req, res) =>
     }
 
     res.json({
-        token: jwt.sign({ username }, JWT_PRIVATE_KEY),
+        token: jwt.sign({ username }, JWT_PRIVATE_KEY, JWTSignOptions),
     });
 });
 
