@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
 import { ServiceMessages } from '../service-messages';
 import { ActivatedRoute } from '@angular/router';
@@ -13,7 +13,7 @@ import { AsyncPipe } from '@angular/common';
     imports: [ ReactiveFormsModule, AsyncPipe ],
     providers: [ ServiceMessages ],
 })
-export class ChatsRoomChat
+export class ChatsRoomChat implements OnDestroy
 {
     constructor()
     {
@@ -36,6 +36,12 @@ export class ChatsRoomChat
     public form = new FormGroup({
         text: new FormControl('', []),
     });
+
+
+    ngOnDestroy()
+    {
+        this.messages.disconnect();
+    }
 
 
     public onMessageSubmit()
