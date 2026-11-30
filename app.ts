@@ -1,6 +1,7 @@
 import http from 'http';
 import path from 'path';
-import { WebSocketServer } from 'ws';
+import url from 'url';
+import { WebSocketServer, type WebSocket } from 'ws';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { expressjwt, type Request as JWTRequest } from 'express-jwt';
@@ -40,26 +41,64 @@ const db = new DBClient(getEnvKey('DB_PATH'));
 
 /* Initialize WebSocket ******************************************************/
 
+interface WebSocketRequestParameters {
+    token: string;
+    chatId: string;
+}
+
+type VerifiedJWTPayload = string | (jwt.JwtPayload & {
+    username: string;
+});
+
+const wssSockets = new WeakMap<WebSocket, WebSocketRequestParameters>();
+
 const wss = new WebSocketServer({ port: WSS_PORT });
 console.debug(`Created WebSocketServer on port :${WSS_PORT}.`);
 
-wss.on('connection', (ws) =>
+wss.on('connection', async (ws, req) =>
 {
-    console.debug(`WebSocket connection established.`);
+    console.debug('WebSocket connection established.');
+
+    // todo: fix???
+    const reqParams = url.parse(req.url!, true).query as unknown as WebSocketRequestParameters;
+    if (!isNonEmptyString(reqParams['token']) || !isNonEmptyString(reqParams['chatId']))
+    {
+        ws.close(4401, 'Unauthorized');
+        return;
+    }
+
+    const parsedJWT = jwt.verify(reqParams.token, JWT_PRIVATE_KEY, {
+        algorithms: [ 'HS256' ],
+    }) as VerifiedJWTPayload;
+    if (typeof parsedJWT === 'string')
+    {
+        ws.close(4400, 'could not parse jwt payload');
+        return;
+    }
+
+    const ok = await db.isUserInChat(parsedJWT.username, reqParams.chatId);
+    if (!ok)
+    {
+        ws.close(4403, 'Forbidden');
+        return;
+    }
+
+    wssSockets.set(ws, reqParams);
 
     ws.on('error', (err) =>
     {
-        console.error('WebSocketServer error : ', err);
+        console.error('WebSocket error:', err);
     });
 
     ws.on('message', (data) =>
     {
-        console.debug('WebSocketServer received some data...');
+        console.debug('WebSocket received some data...');
     });
 
     ws.on('close', (code, reason) =>
     {
         console.debug(`WebSocket connection closed (${code}).`);
+        wssSockets.delete(ws);
     });
 });
 
@@ -269,7 +308,8 @@ app.post('/api/chat/id/:chat_id/messages', async (req: JWTRequest, res) =>
     // send messages through websocket
     for (const ws of wss.clients)
     {
-        if (ws.readyState == ws.OPEN)
+        const ok = wssSockets.get(ws)?.chatId === chatID;
+        if (ws.readyState == ws.OPEN && ok)
         {
             ws.send(JSON.stringify(userChatMessage));
         }
@@ -286,38 +326,40 @@ app.post('/api/chat/id/:chat_id/messages', async (req: JWTRequest, res) =>
 
 const server = http.createServer(app);
 
-server.on('upgrade', (request: http.IncomingMessage & { user: string | jwt.JwtPayload }, socket, head) =>
-{
-    try
-    {
-        // Extract URL query parameters
-        const url = new URL(request.url!, `http://${request.headers.host}`);
-        const token = url.searchParams.get('token');
+// server.on('upgrade', (request: http.IncomingMessage & { user: string | jwt.JwtPayload }, socket, head) =>
+// {
+//     console.debug('Handling server upgrade...');
 
-        if (!token)
-        {
-            socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-            socket.destroy();
-            return;
-        }
+//     try
+//     {
+//         // Extract URL query parameters
+//         const url = new URL(request.url!, `http://${request.headers.host}`);
+//         const token = url.searchParams.get('token');
 
-        // Verify the JWT token
-        const decoded = jwt.verify(token, JWT_PRIVATE_KEY);
-        request.user = decoded;
+//         if (!token)
+//         {
+//             socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+//             socket.destroy();
+//             return;
+//         }
 
-        // Complete the WebSocket handshake
-        wss.handleUpgrade(request, socket, head, (ws) =>
-        {
-            wss.emit('connection', ws, request);
-        });
-    }
-    catch (err)
-    {
-        console.error('Error while upgrading server:', err);
-        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
-        socket.destroy();
-    }
-});
+//         // Verify the JWT token
+//         const decoded = jwt.verify(token, JWT_PRIVATE_KEY);
+//         request.user = decoded;
+
+//         // Complete the WebSocket handshake
+//         wss.handleUpgrade(request, socket, head, (ws) =>
+//         {
+//             wss.emit('connection', ws, request);
+//         });
+//     }
+//     catch (err)
+//     {
+//         console.error('Error while upgrading server:', err);
+//         socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+//         socket.destroy();
+//     }
+// });
 
 
 server.listen(SERVER_PORT, () =>
