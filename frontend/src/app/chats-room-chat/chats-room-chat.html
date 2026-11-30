@@ -5,7 +5,9 @@
         {
             @if (message.type === 'message')
             {
-                <div class="log-message">{{ message.username }}: {{ message.message }}</div>
+                <div class="log-message">
+                    <span class="font-bold">{{ message.username }}</span>: {{ message.message }}
+                </div>
             }
             @else if (message.type === 'error')
             {
