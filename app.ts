@@ -5,7 +5,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { expressjwt, type Request as JWTRequest } from 'express-jwt';
 
-import { DBClient } from './lib/db.ts';
+import { DBClient } from './db/client.ts';
 import { validateSaltedHash } from './lib/crypto.ts';
 import {
     getEnvKey,
@@ -29,7 +29,7 @@ const JWTMiddleware = expressjwt({ secret: JWT_PRIVATE_KEY, algorithms: [ 'HS256
 
 /* Database ******************************************************************/
 
-const db = new DBClient();
+const db = new DBClient(getEnvKey('DB_PATH'));
 
 
 
